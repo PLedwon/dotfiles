@@ -15,17 +15,48 @@ local spaceDown = false
 local spaceUsedWithCombo = false
 
 -- ==============================================================================
--- HELPER: CHECK IF STARCRAFT II IS FRONTMOST
+-- HELPER: SC2 WINDOW FILTER (REPLACES isSC2Active())
 -- ==============================================================================
+local sc2WindowFilter = hs.window.filter.new(function(w)
+    local appName = (w:application():name() or ""):lower()
+    if appName:find("sc2") ~= nil or appName:find("starcraft") ~= nil then
+        w:registerApp()
+    end
+end, function(w, reason, oldFrontmostApplication)
+    local appName = (w:application():name() or ""):lower()
+    if appName:find("sc2") ~= nil or appName:find("starcraft") ~= nil then
+        w:registerApp()
+    end
+end)
+
 local function isSC2Active()
-    local app = hs.application.frontmostApplication()
-    if not app then return false end
-    local name = (app:name() or ""):lower()
-    local bundle = (app:bundleID() or ""):lower()
-    return name:find("sc2") ~= nil
-        or name:find("starcraft") ~= nil
-        or bundle:find("starcraft2") ~= nil
+    -- Check if any SC2 window is frontmost (not just if the app is running)
+    local frontmostWindow = hs.window.focusedWindow()
+    if frontmostWindow then
+        local appName = (frontmostWindow:application():name() or ""):lower()
+        return appName:find("sc2") ~= nil or appName:find("starcraft") ~= nil
+    end
+    return false
 end
+
+local function initSC2Filter()
+    local app = hs.application.find('StarCraft II')
+    if app and app:isRunning() then
+        for _, win in ipairs(hs.window.allWindows()) do
+            local wName = (win:application():name() or ""):lower()
+            if wName:find("sc2") ~= nil then
+                win:registerApp()
+            end
+        end
+        app:subscribe(function(win)
+            win:registerApp()
+        end, function(win)
+            win:unregisterApp()
+        end)
+    end
+end
+
+initSC2Filter()
 
 -- ==============================================================================
 -- HELPER: ICONIC RACE AUDIO CUES
