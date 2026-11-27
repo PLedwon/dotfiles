@@ -92,6 +92,56 @@ local function postSyntheticKey(mods, key, isDown)
 end
 
 -- ==============================================================================
+-- GLOBAL CAPSLOCK REMAPPING (Synced with sc2_hotkeys.ahk)
+-- Outside SC2: CapsLock → Esc (global windows remapping)
+-- Inside SC2: CapsLock blocked/ignored (matches AHK's 'n' passthrough)
+-- ==============================================================================
+
+local capsLockEventTap = hs.eventtap.new({hs.eventtap.event.types.keyDown}, function(event)
+    local flags = event:getFlags()
+    local keyCode = event:getKeyCode()
+    
+    -- Handle CapsLock key (keyCode 58) - only when not already modified
+    if keyCode == 58 and not flags.modifier then
+        local app = hs.application.frontmostApplication()
+        if app then
+            local appName = (app:name() or ""):lower():gsub(" ", "")
+            
+            -- Check if we're inside SC2
+            if appName:find("sc2") ~= nil then
+                -- Inside SC2: Block CapsLock, emit 'n' (like AHK's "CapsLock::n")
+                local ev = hs.eventtap.event.newKeyEvent({}, "n", true)
+                ev:setProperty(hs.eventtap.event.properties.eventSourceUserData, 9999)
+                ev:post()
+                
+                -- Also post the keyup to fully release it
+                local evUp = hs.eventtap.event.newKeyEvent({}, "n", false)
+                evUp:setProperty(hs.eventtap.event.properties.eventSourceUserData, 9999)
+                evUp:post()
+                
+                return true  -- Consume the event
+            else
+                -- Outside SC2: CapsLock → Escape (global windows remapping like AHK)
+                local ev = hs.eventtap.event.newKeyEvent({}, "escape", true)
+                ev:setProperty(hs.eventtap.event.properties.eventSourceUserData, 9999)
+                ev:post()
+                
+                local evUp = hs.eventtap.event.newKeyEvent({}, "escape", false)
+                evUp:setProperty(hs.eventtap.event.properties.eventSourceUserData, 9999)
+                evUp:post()
+                
+                return true  -- Consume the event
+            end
+        end
+    end
+    
+    return false  -- Pass through non-CapsLock events
+end)
+
+capsLockEventTap:start()
+
+
+-- ==============================================================================
 -- RACE MACROS FOR SPACE + 4 (Zerg Queen Inject / Protoss Q/W/E Camera Chrono)
 -- ==============================================================================
 local macroTimer = nil
