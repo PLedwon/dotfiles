@@ -313,3 +313,8 @@ return
 #IfWinNotActive ahk_exe SC2_x64.exe
 CapsLock::Esc
 #IfWinNotActive
+
+; Completely unbinds/blocks CapsLock inside StarCraft II
+#IfWinActive ahk_exe SC2_x64.exe
+CapsLock::n
+#If
